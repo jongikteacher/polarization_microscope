@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>편광현미경 가상 실험실 - 다색성과 간섭색 학습</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 헤더 영역 -->
+        <header>
+            <div class="header-title">
+                <h1>편광현미경 가상 실험실</h1>
+                <p>Polarizing Microscope Virtual Lab: Pleochroism & Interference Color</p>
+            </div>
+            <span class="badge"><i class="fa-solid fa-graduation-cap"></i> 지구과학 광물학 학습</span>
+        </header>
+
+        <!-- 튜토리얼 알림 배너 -->
+        <div class="tutorial-banner">
+            <i class="fa-solid fa-circle-info"></i>
+            <div class="tutorial-text">
+                <h5>가상 편광현미경 실험 가이드</h5>
+                <p>왼쪽 현미경 뷰파인더 안의 광물을 마우스로 드래그하거나 회전 슬라이더를 이용해 돌려보세요. PPL/XPL 모드 전환 및 광물 종류에 따라 달라지는 다색성과 간섭색을 관찰할 수 있습니다.</p>
+            </div>
+        </div>
+
+        <!-- 메인 대시보드 그리드 -->
+        <div class="dashboard-grid">
+            <!-- 1열: 시뮬레이터 및 기본 제어 (왼쪽) -->
+            <div class="glass-panel">
+                <h3 class="control-label" style="font-size: 1.15rem; color: #ffffff;">
+                    <span><i class="fa-solid fa-microscope text-cyan"></i> 가상 뷰파인더</span>
+                    <span id="currentAngleText" class="control-value" style="color: var(--accent-indigo);">0°</span>
+                </h3>
+
+                <!-- 뷰파인더 캔버스 영역 -->
+                <div class="viewfinder-wrapper">
+                    <!-- 니콜 모드 상태 배지 -->
+                    <div class="mode-indicator">
+                        <span id="modeBadge" class="mode-badge ppl">개방 니콜 (PPL)</span>
+                    </div>
+                    <canvas id="microscopeCanvas" width="340" height="340"></canvas>
+                </div>
+
+                <!-- 니콜 모드 스위치 (개방 니콜 <-> 직교 니콜) -->
+                <div class="control-section">
+                    <label class="control-label">
+                        <span><i class="fa-solid fa-circle-half-stroke"></i> 현미경 니콜 모드 선택</span>
+                    </label>
+                    <div class="nicols-switch-container">
+                        <button id="btnPPL" class="nicols-btn active ppl-active" onclick="setNicolMode('PPL')">
+                            <i class="fa-regular fa-circle"></i> 개방 니콜 (PPL)
+                        </button>
+                        <button id="btnXPL" class="nicols-btn" onclick="setNicolMode('XPL')">
+                            <i class="fa-solid fa-circle-dot"></i> 직교 니콜 (XPL)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 광학 성질 및 광물 선택 -->
+                <div class="control-section">
+                    <label class="control-label">
+                        <span><i class="fa-solid fa-gem"></i> 대상 광물 선택 (등방성 / 이방성)</span>
+                    </label>
+                    <div class="mineral-select-grid">
+                        <button id="minGarnet" class="mineral-btn" onclick="selectMineral('garnet')">
+                            <span>석류석 (Garnet)</span>
+                            <span class="subtext text-cyan">광학적 등방성</span>
+                        </button>
+                        <button id="minBiotite" class="mineral-btn active" onclick="selectMineral('biotite')">
+                            <span>흑운모 (Biotite)</span>
+                            <span class="subtext text-amber">이방성 (다색성 강)</span>
+                        </button>
+                        <button id="minQuartz" class="mineral-btn" onclick="selectMineral('quartz')">
+                            <span>석영 (Quartz)</span>
+                            <span class="subtext text-indigo">이방성 (간섭색 선명)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 재물대 회전 제어 슬라이더 -->
+                <div class="control-section slider-container">
+                    <div class="control-label">
+                        <span><i class="fa-solid fa-arrows-spin"></i> 재물대(광물) 회전 각도</span>
+                        <span id="angleValueDisplay" class="control-value">0°</span>
+                    </div>
+                    <div class="slider-track-wrapper">
+                        <input type="range" id="angleSlider" min="0" max="360" value="0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2열: 상세 이론 학습, 차트 및 파동 시뮬레이션 (오른쪽) -->
+            <div class="glass-panel">
+                <!-- 상단 탭 메뉴 -->
+                <div class="tabs-header">
+                    <button id="tabSchematicBtn" class="tab-btn active" onclick="switchTab('schematic')">
+                        <i class="fa-solid fa-diagram-project"></i> 현미경 광학 모식도
+                    </button>
+                    <button id="tabChartBtn" class="tab-btn" onclick="switchTab('chart')">
+                        <i class="fa-solid fa-chart-line"></i> 간섭색 차트
+                    </button>
+                    <button id="tabTheoryBtn" class="tab-btn" onclick="switchTab('theory')">
+                        <i class="fa-solid fa-book-open"></i> 광학 이론
+                    </button>
+                </div>
+
+                <!-- 탭 1: 현미경 광학 모식도 내용 -->
+                <div id="tabSchematic" class="tab-content active">
+                    <div class="schematic-container">
+                        <!-- 상부 편광판 레이어 -->
+                        <div class="schematic-layer analyzer-layer" id="schematicAnalyzer">
+                            <span class="layer-title"><i class="fa-solid fa-square text-rose"></i> 상부 편광판</span>
+                            <div class="layer-graphic">
+                                <svg viewBox="0 0 100 40" class="layer-svg">
+                                    <ellipse cx="50" cy="20" rx="35" ry="12" fill="rgba(239, 68, 68, 0.15)" stroke="var(--analyzer-color)" stroke-width="2"/>
+                                    <line x1="50" y1="5" x2="50" y2="35" stroke="var(--analyzer-color)" stroke-width="2" stroke-dasharray="2,2"/>
+                                    <path d="M50,5 L47,10 H53 Z M50,35 L47,30 H53 Z" fill="var(--analyzer-color)"/>
+                                </svg>
+                            </div>
+                            <span class="layer-desc" id="analyzerDesc">세로 ↕ 진동 방향<br>(XPL에서만 작동)</span>
+                        </div>
+                        
+                        <!-- 광물 박편 레이어 -->
+                        <div class="schematic-layer mineral-layer">
+                            <span class="layer-title"><i class="fa-solid fa-gem text-amber"></i> 광물 박편 (재물대)</span>
+                            <div class="layer-graphic">
+                                <svg viewBox="0 0 100 40" class="layer-svg">
+                                    <polygon points="30,10 50,5 70,12 65,30 45,35 25,25" fill="rgba(99, 102, 241, 0.15)" stroke="var(--accent-indigo)" stroke-width="2"/>
+                                    <!-- 상광선/이상광선 갈라지는 모식선 -->
+                                    <line x1="45" y1="15" x2="33" y2="28" stroke="var(--accent-cyan)" stroke-width="1.5" stroke-dasharray="2,2"/>
+                                    <line x1="45" y1="15" x2="57" y2="30" stroke="var(--accent-amber)" stroke-width="1.5" stroke-dasharray="2,2"/>
+                                    <circle cx="45" cy="15" r="2" fill="#ffffff"/>
+                                </svg>
+                            </div>
+                            <span class="layer-desc" id="schematicMineralDesc">이방성: 빛이 상광선(O)과 이상광선(E)으로 복굴절</span>
+                        </div>
+
+                        <!-- 하부 편광판 레이어 -->
+                        <div class="schematic-layer polarizer-layer">
+                            <span class="layer-title"><i class="fa-solid fa-square text-cyan"></i> 하부 편광판</span>
+                            <div class="layer-graphic">
+                                <svg viewBox="0 0 100 40" class="layer-svg">
+                                    <ellipse cx="50" cy="20" rx="35" ry="12" fill="rgba(59, 130, 246, 0.15)" stroke="var(--polarizer-color)" stroke-width="2"/>
+                                    <line x1="20" y1="20" x2="80" y2="20" stroke="var(--polarizer-color)" stroke-width="2" stroke-dasharray="2,2"/>
+                                    <path d="M20,20 L25,17 V23 Z M80,20 L75,17 V23 Z" fill="var(--polarizer-color)"/>
+                                </svg>
+                            </div>
+                            <span class="layer-desc">가로 ↔ 진동 방향<br>(선편광 빛 생성)</span>
+                        </div>
+
+                        <!-- 광원 레이어 -->
+                        <div class="schematic-layer light-layer">
+                            <span class="layer-title"><i class="fa-solid fa-lightbulb text-cyan" style="color: #fde047;"></i> 백색 광원</span>
+                            <div class="layer-graphic">
+                                <div class="light-bulb-glow"></div>
+                            </div>
+                            <span class="layer-desc">모든 방향으로 진동하는 자연 백색광 방출</span>
+                        </div>
+                    </div>
+                    <div class="theory-card">
+                        <h4 id="waveStatusTitle"><i class="fa-solid fa-chart-bar"></i> 현재 빛의 거동 분석</h4>
+                        <p id="waveStatusDesc">하부 편광판을 거치며 특정 방향으로만 진동하게 된 빛(PPL)이 광물을 그대로 투과하고 있습니다. 광학적 이방성 광물인 흑운모는 광물의 진동 방향과 하부 편광판의 진동 방향이 이루는 각도에 따라 특정 파장의 빛을 강하게 흡수하는 <strong>다색성</strong>을 보입니다.</p>
+                    </div>
+                </div>
+
+                <!-- 탭 2: 미셸-레비 차트 내용 -->
+                <div id="tabChart" class="tab-content">
+                    <p class="control-label" style="margin-bottom: -0.5rem;">
+                        <span><i class="fa-solid fa-sliders"></i> 이방성 광물의 간섭색 파라미터 조절</span>
+                    </p>
+                    
+                    <!-- 두께 조절 슬라이더 -->
+                    <div class="control-section slider-container">
+                        <div class="control-label">
+                            <span>박편 두께 (Thickness, d)</span>
+                            <span id="thicknessValue" class="control-value">30.0 μm</span>
+                        </div>
+                        <input type="range" id="thicknessSlider" min="1" max="50" step="0.5" value="30">
+                    </div>
+
+                    <!-- 복굴절률 조절 슬라이더 -->
+                    <div class="control-section slider-container">
+                        <div class="control-label">
+                            <span>복굴절률 (Birefringence, Δn)</span>
+                            <span id="birefringenceValue" class="control-value">0.009</span>
+                        </div>
+                        <input type="range" id="birefringenceSlider" min="0.001" max="0.060" step="0.001" value="0.009">
+                    </div>
+
+                    <!-- 미셸-레비 차트 캔버스 -->
+                    <div class="chart-container">
+                        <div class="michel-levy-img-wrapper">
+                            <canvas id="michelLevyCanvas" class="michel-levy-canvas"></canvas>
+                            <div id="chartPointer" class="chart-pointer" style="left: 20%;">
+                                <div class="chart-pointer-dot"></div>
+                            </div>
+                        </div>
+                        <div class="chart-info">
+                            <div class="chart-info-box">
+                                <label>지연값 (R)</label>
+                                <span id="infoRetardation">270 nm</span>
+                            </div>
+                            <div class="chart-info-box">
+                                <label>간섭 등급</label>
+                                <span id="infoOrder" class="text-cyan">1등급 황색</span>
+                            </div>
+                            <div class="chart-info-box">
+                                <label>상태</label>
+                                <span id="infoStatus">정상</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 탭 3: 이론 설명 내용 -->
+                <div id="tabTheory" class="tab-content">
+                    <div class="theory-card">
+                        <h4><i class="fa-solid fa-circle-nodes text-cyan"></i> 광학적 등방성 vs 이방성</h4>
+                        <p><strong>등방성 광물 (Isotropic)</strong>: 빛이 모든 방향에서 일정한 속도로 진행하므로 복굴절이 일어나지 않습니다. 상부 편광판을 넣으면(직교 니콜) 하부 편광판을 통과한 빛의 진동 방향이 상부 편광판과 90도로 만나 차단되므로 <strong>회전시켜도 항상 완전히 검게(소광)</strong> 보입니다.</p>
+                        <p><strong>이방성 광물 (Anisotropic)</strong>: 빛이 들어오면 진동 방향이 직교하는 두 광선(상광선과 이상광선)으로 갈라져 각각 다른 속도로 진행(복굴절)합니다.</p>
+                    </div>
+
+                    <div class="theory-card">
+                        <h4><i class="fa-solid fa-palette text-amber"></i> 다색성(Pleochroism)이 생기는 이유</h4>
+                        <ul>
+                            <li><strong>관찰 조건</strong>: 개방 니콜 (PPL - 상부 편광판을 뺀 상태)</li>
+                            <li>하부 편광판을 통과한 선편광이 이방성 광물에 도달하면, 광물의 결정 방향에 따라 <strong>빛을 흡수하는 정도가 다르게</strong> 나타납니다.</li>
+                            <li>재물대를 돌려 광물의 결정 방향을 바꾸면 흡수하는 빛의 성분이 변하므로, <strong>광물의 색과 밝기가 부드럽게 변하게</strong> 됩니다.</li>
+                        </ul>
+                    </div>
+
+                    <div class="theory-card">
+                        <h4><i class="fa-solid fa-rainbow text-rose"></i> 간섭색(Interference Color)이 생기는 이유</h4>
+                        <ul>
+                            <li><strong>관찰 조건</strong>: 직교 니콜 (XPL - 상부 편광판을 넣은 상태)</li>
+                            <li>이방성 광물에서 속도가 다른 두 광선이 결정 내부를 통과한 후 나올 때, <strong>시간적/위상적 차이(지연값, Retardation)</strong>가 발생합니다.</li>
+                            <li>이 두 광선이 상부 편광판을 통과하면서 하나의 진동 면에서 만나 **간섭(Interference)**을 일으키며, 특정 파장의 빛은 상쇄되고 남은 빛이 합쳐져 **아름다운 간섭색**을 만듭니다.</li>
+                            <li>광물의 진동 방향이 편광판과 일치할 때(90도 간격)는 복굴절이 일어나지 않아 빛이 완전히 차단되는 <strong>소광(Extinction)</strong> 현상이 나타납니다.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 푸터 -->
+        <footer>
+            <p>&copy; 2026 편광현미경 다색성 & 간섭색 인터랙티브 랩. Antigravity와 함께 개발되었습니다.</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
